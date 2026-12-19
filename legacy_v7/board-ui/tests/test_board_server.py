@@ -113,8 +113,7 @@ class TestNodeLogicSuite:
     def test_node_unit_tests_for_the_drag_logic_pass(self):
         """The pure logic must pass under plain Node - no browser, no build step."""
         node = subprocess.run(["node", "--version"], capture_output=True, text=True)
-        if node.returncode != 0:
-            pytest.skip("node is not available")
+        assert node.returncode == 0, "node is required to run the board logic suite"
 
         repo_root = Path(__file__).resolve().parents[2]
         result = subprocess.run(
@@ -125,7 +124,7 @@ class TestNodeLogicSuite:
             timeout=120,
         )
         assert result.returncode == 0, f"node tests failed:\n{result.stdout}\n{result.stderr}"
-        assert "# fail 0" in result.stdout, result.stdout
+        assert re.search(r"fail 0\b", result.stdout), result.stdout  # Node 24: "ℹ fail 0"
 
 
 class TestNodeModuleShape:

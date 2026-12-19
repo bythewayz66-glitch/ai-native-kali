@@ -18,7 +18,7 @@ import pytest
 from agent_runtime.crews import CREWS
 from agent_runtime.roles import ROLE_REGISTRY
 
-yaml = pytest.importorskip("yaml", reason="PyYAML is required to parse the crew specs")
+import yaml  # PyYAML is a required dev dependency (requirements-dev.txt)
 
 CREW_DIR = Path(__file__).resolve().parents[2] / "docs" / "crews"
 

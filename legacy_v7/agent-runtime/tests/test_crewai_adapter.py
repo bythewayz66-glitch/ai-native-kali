@@ -187,8 +187,10 @@ def _card(**overrides: Any) -> dict[str, Any]:
 class TestCrewAIAbsent:
     """The real state of this sandbox: crewai is not installed."""
 
-    @pytest.mark.skipif(crewai_available(), reason="crewai is installed; the absent branch is not the default here")
-    def test_absent_branch_is_the_real_default(self) -> None:
+    def test_absent_branch_is_the_real_default(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # Force the absent branch on every host instead of skipping when
+        # crewai happens to be installed.
+        monkeypatch.setitem(sys.modules, "crewai", None)
         assert crewai_available() is False
         assert crewai_version() is None
 

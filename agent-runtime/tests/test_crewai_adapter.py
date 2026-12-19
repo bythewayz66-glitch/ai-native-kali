@@ -266,9 +266,16 @@ class TestCrewAIPresent:
         is actually installed (0.x or 1.x) rather than a version this test
         happens to remember.
         """
-        from importlib.metadata import version
+        from importlib.metadata import PackageNotFoundError, version
 
-        assert crewai_version() == version("crewai")
+        try:
+            expected = version("crewai")
+        except PackageNotFoundError:
+            # No real distribution installed (the fake-module branch): the
+            # adapter falls back to the module's own __version__, and that
+            # exact value is what must be reported - not None, not a pin.
+            expected = fake_crewai.__version__
+        assert crewai_version() == expected
 
     def test_run_executes_the_card_bound_tools(self, fake_crewai: types.ModuleType) -> None:
         executor = RecordingExecutor()

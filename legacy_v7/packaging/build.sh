@@ -94,7 +94,12 @@ for pkg in $METAPACKAGES; do
   log "building $pkg"
   # --root-owner-group keeps ownership deterministic, so two builds of the same
   # tree hash identically and the manifest means something.
-  dpkg-deb --build --root-owner-group "$src" "$DEB_DIR/${pkg}_${VERSION}_all.deb" >/dev/null
+  staged="$STAGE/metapackage-$pkg"
+  rm -rf "$staged"
+  mkdir -p "$staged"
+  cp -R "$src/." "$staged/"
+  chmod 0755 "$staged/DEBIAN"
+  dpkg-deb --build --root-owner-group "$staged" "$DEB_DIR/${pkg}_${VERSION}_all.deb" >/dev/null
 done
 
 # Verify what we just built by asking dpkg rather than trusting the exit code.
@@ -125,7 +130,7 @@ if [ "$SKIP_ROOTFS" -eq 0 ]; then
     tar -C "$src" \
       --exclude='__pycache__' --exclude='*.pyc' --exclude='.pytest_cache' \
       --exclude='node_modules' --exclude='.git' --exclude='var' \
-      -cf - . | tar -C "$dest" -xf -
+      -cf - . | tar -C "$dest" --no-same-owner -xf -
   done
 
   # systemd units and the session entry

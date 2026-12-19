@@ -1,0 +1,44 @@
+name: tests
+on:
+  push:
+  pull_request:
+# Full non-legacy suite: pytest.ini testpaths cover every component tests/
+# directory plus the root tests/ (packaging). legacy_v7/ is the Phase 7
+# reference snapshot (see HANDOFF.md: "kept for reference"); it is NOT run
+# here pending Jesse's ruling on whether it stays. It was verified locally
+# in partitions - see the commit message / PR notes for its counts. If Jesse
+# rules it in, add a second job running pytest inside legacy_v7/; if he
+# rules it out, delete the tree. Do not silently claim legacy coverage.
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FASTEMBED_CACHE_PATH: ${{ github.workspace }}/.cache/fastembed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Cache fastembed model weights
+        uses: actions/cache@v4
+        with:
+          path: .cache/fastembed
+          key: fastembed-bge-small-en-v1.5-v1
+      - name: Install test dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Warm the real semantic model (no skip path in the suite)
+        run: |
+          PYTHONPATH=memory-store python -c \
+            "from memory_store.vector import FastEmbedEmbedder; \
+             v = FastEmbedEmbedder().encode('warm the model cache'); \
+             assert len(v) == 384, len(v)"
+      - name: Run full test suite (components + root tests, none skipped)
+        run: python -m pytest -rs -p no:cacheprovider
+      - name: Run board-ui Node logic tests explicitly
+        run: node --test board-ui/tests/test_board_logic.mjs

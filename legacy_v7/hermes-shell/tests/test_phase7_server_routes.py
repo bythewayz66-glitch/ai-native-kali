@@ -15,8 +15,7 @@ from __future__ import annotations
 
 import pytest
 
-fastapi_testclient = pytest.importorskip("fastapi.testclient")
-TestClient = fastapi_testclient.TestClient
+from fastapi.testclient import TestClient  # required dev dependency
 
 
 @pytest.fixture()

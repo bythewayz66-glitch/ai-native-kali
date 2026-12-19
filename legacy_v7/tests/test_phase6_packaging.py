@@ -114,8 +114,7 @@ class TestBuildScriptsInstallTheSession:
             assert "hermes-shell.desktop" in script.read_text()
 
 
-@pytest.mark.skipif(shutil.which("dpkg-deb") is None, reason="dpkg-deb is required")
-class TestStagedBuildShipsItForReal:
+class TestStagedBuildShipsItForReal:  # dpkg-deb required; see test_packaging.py assert
     @pytest.fixture(scope="class")
     def out(self, tmp_path_factory):
         target = tmp_path_factory.mktemp("phase6build")

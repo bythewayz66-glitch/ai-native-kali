@@ -186,6 +186,54 @@ class HashingEmbedder:
 _DEFAULT_EMBEDDER: Embedder = HashingEmbedder()
 
 
+class FastEmbedEmbedder:
+    """A real transformer embedding model running locally via fastembed/ONNX.
+
+    This is the server-free semantic backend: unlike ``OllamaEmbedder`` it
+    needs no model endpoint (provisioning one is a ~1.7 GB install), only the
+    optional ``fastembed`` package and its small ONNX model weights, fetched
+    once into the fastembed cache. It never degrades silently to hashing -
+    if the package or model is unavailable, construction/encode raises, so a
+    caller that asked for semantic recall cannot mistake lexical vectors for
+    model vectors. ``degraded`` is therefore always ``False``.
+    """
+
+    degraded = False
+
+    def __init__(self, model: str = "BAAI/bge-small-en-v1.5") -> None:
+        self.model = model
+        self.dim = DIM
+        self._impl = None
+        self._lock = threading.RLock()
+
+    @property
+    def name(self) -> str:
+        return f"fastembed:{self.model}"
+
+    def _load(self):
+        with self._lock:
+            if self._impl is None:
+                from fastembed import TextEmbedding
+
+                self._impl = TextEmbedding(model_name=self.model)
+            return self._impl
+
+    def encode(self, text: str) -> list[float]:
+        vector = [float(v) for v in next(self._load().embed([text]))]
+        self.dim = len(vector)
+        return vector
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "backend": self.name,
+            "model": self.model,
+            "endpoint": None,
+            "degraded": False,
+            "fallback": None,
+            "dim": self.dim,
+        }
+
+
 class OllamaEmbedder:
     """Embedding model behind an Ollama-compatible ``/api/embeddings`` endpoint.
 
@@ -320,6 +368,8 @@ def load_embedder_from_env(env: Optional[dict[str, str]] = None) -> Embedder:
       degrade. Use when the deployment *requires* semantic recall and wants a
       missing endpoint to be visible on ``/embedder`` rather than silently
       swapped.
+    * ``MEMORY_EMBEDDER=fastembed`` - a real local ONNX transformer model
+      (``MEMORY_FASTEMBED_MODEL`` overrides the default bge-small), no server.
 
     An unrecognised value remains a **loud configuration error**, not a silent
     fallback: a deployment that asked for a model and quietly got the hashing
@@ -332,6 +382,10 @@ def load_embedder_from_env(env: Optional[dict[str, str]] = None) -> Embedder:
     choice = (env.get("MEMORY_EMBEDDER") or "auto").strip().lower()
     if choice in ("hashing", "hashing-blake2b", "blake2b", "local"):
         return HashingEmbedder()
+    if choice in ("fastembed", "local-model"):
+        return FastEmbedEmbedder(
+            model=env.get("MEMORY_FASTEMBED_MODEL", "BAAI/bge-small-en-v1.5")
+        )
     if choice in ("ollama", "model"):
         return OllamaEmbedder(
             model=env.get("MEMORY_EMBED_MODEL", "nomic-embed-text"),
@@ -355,7 +409,8 @@ def load_embedder_from_env(env: Optional[dict[str, str]] = None) -> Embedder:
             reachable = False
         return candidate if reachable else HashingEmbedder()
     raise ValueError(
-        f"MEMORY_EMBEDDER={choice!r} is not a known backend (use 'auto', 'hashing' or 'ollama')"
+        f"MEMORY_EMBEDDER={choice!r} is not a known backend "
+        "(use 'auto', 'hashing', 'ollama' or 'fastembed')"
     )
 
 

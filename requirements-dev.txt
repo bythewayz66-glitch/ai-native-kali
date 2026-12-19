@@ -13,3 +13,10 @@ websockets>=12
 # Parses docs/crews/*.yaml so the equivalence test can prove the CrewAI YAML and
 # the Python registry agree (tests/test_crew_yaml.py).
 PyYAML>=6.0
+# Real local semantic model for memory-store/tests/test_phase8_semantic_real.py
+# (server-free alternative to an Ollama endpoint; model weights are fetched
+# once into the fastembed cache - CI warms that cache before the suite runs).
+fastembed>=0.4
+# The semantic-real tests carry a pytest.mark.timeout budget; without the
+# plugin that mark is unknown and unenforced.
+pytest-timeout>=2.3

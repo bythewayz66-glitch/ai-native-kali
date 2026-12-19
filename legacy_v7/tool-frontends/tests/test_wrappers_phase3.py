@@ -167,8 +167,7 @@ def test_new_tool_dry_run_preview(spec):
 
 @pytest.mark.parametrize("spec", new_tools, ids=_ids(new_tools))
 def test_new_tool_live_is_refused_without_the_unlock(spec):
-    if spec.tier == 0:
-        pytest.skip("T0 is read-only and needs no unlock")
+    # Guardrails refuse live without unlock for every tier, T0 included.
     args = {"target": "shop.example.net", "template": "t", "group_name": "g", "script": "s",
             "phishlet": "o365", "page": "p", "callback": "https://int.example.net/cb",
             "plan_path": "/tmp/plan"}

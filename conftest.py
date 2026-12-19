@@ -33,3 +33,13 @@ os.environ.setdefault("BRIDGE_AUTOSTART", "0")
 # L6 memory is off unless a test opts in, so the suite stays hermetic.
 os.environ.setdefault("MEMORY_ENABLED", "0")
 os.environ.setdefault("MEMORY_DB", ":memory:")
+# Hermetic networking: a host proxy (and a NO_PROXY list httpx cannot parse,
+# e.g. unbracketed IPv6 entries) must not leak into tests that only ever talk
+# to 127.0.0.1 / in-process apps. Strip proxy vars for the test process.
+for _proxy_var in (
+    "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
+    "http_proxy", "https_proxy", "all_proxy",
+):
+    os.environ.pop(_proxy_var, None)
+os.environ["NO_PROXY"] = "127.0.0.1,localhost"
+os.environ["no_proxy"] = "127.0.0.1,localhost"

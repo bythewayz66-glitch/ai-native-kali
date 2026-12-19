@@ -29,9 +29,7 @@ from agent_runtime.ws_events import (
     websockets_available,
 )
 
-pytestmark = pytest.mark.skipif(
-    not websockets_available(), reason="websockets client library is required"
-)
+assert websockets_available(), "websockets client library is required (requirements-dev.txt)"
 
 
 # --------------------------------------------------------------- backoff

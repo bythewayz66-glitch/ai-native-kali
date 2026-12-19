@@ -32,9 +32,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 BUILD = REPO / "packaging" / "build.sh"
 
-pytestmark = pytest.mark.skipif(
-    shutil.which("dpkg-deb") is None, reason="dpkg-deb is required to build the metapackages"
-)
+assert shutil.which("dpkg-deb") is not None, "dpkg-deb is required to build the metapackages"
 
 
 @pytest.fixture(scope="module")

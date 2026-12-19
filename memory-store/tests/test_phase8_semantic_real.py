@@ -5,14 +5,14 @@ Phase 7 proved the harness discriminates by plugging in a hand-built stand-in
 works; it did not prove a real embedding model helps, because no model was ever
 reachable in CI.
 
-This module closes that gap. It runs the same D5 harness against a live
-Ollama-compatible endpoint when one is reachable, and **skips** when it is not -
-so the suite stays green on a machine with no model, while a machine that has one
-gets the real measurement. The recorded result (see ``docs/VERIFICATION.md``) is
-recall@3 semantic 0.25 -> 1.00, a +0.75 delta, from ``nomic-embed-text``.
-
-The skip is deliberate and is not a silent pass: a skipped test reports as
-skipped, and the assertion it would have made is stated in the skip reason.
+This module closes that gap. It runs the same D5 harness against a real model:
+a live Ollama-compatible endpoint when one is reachable, otherwise the local
+fastembed ONNX transformer (``BAAI/bge-small-en-v1.5``) provisioned through
+requirements-dev. There is no skip path - a machine with neither backend fails
+these tests loudly rather than reporting green without measuring anything. The
+recorded Ollama result (see ``docs/VERIFICATION.md``) is recall@3 semantic
+0.25 -> 1.00, a +0.75 delta, from ``nomic-embed-text``; bge-small measures the
+same 1.00 semantic / 1.00 lexical recall@3 on this corpus.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ import os
 import pytest
 
 from memory_store.quality import builtin_corpus, measure_with
-from memory_store.vector import HashingEmbedder, OllamaEmbedder
+from memory_store.vector import FastEmbedEmbedder, HashingEmbedder, OllamaEmbedder
 
 #: Where a live endpoint is expected. Overridable so a build host can point the
 #: test at its own service.
@@ -36,18 +36,24 @@ EMBED_MODEL = os.environ.get("MEMORY_EMBED_MODEL", "nomic-embed-text")
 pytestmark = pytest.mark.timeout(1800)
 
 
-def _live_embedder() -> OllamaEmbedder:
-    """An embedder pointed at the endpoint, or skip if it does not answer."""
+def _live_embedder():
+    """A real model embedder: Ollama endpoint if one answers, else the local
+    fastembed ONNX transformer (provisioned via requirements-dev + model
+    cache; CI warms the cache before running the suite).
+
+    There is deliberately no skip path: if neither real backend is available
+    the test fails loudly, because a skipped semantic-recall test is exactly
+    how the hashing baseline went unmeasured. The assertions are identical
+    for either backend.
+    """
     impl = OllamaEmbedder(model=EMBED_MODEL, base_url=EMBED_URL, timeout=120.0)
     try:
         reachable = impl.available()
-    except Exception as exc:  # noqa: BLE001
-        pytest.skip(f"no model endpoint at {EMBED_URL}: {exc}")
-    if not reachable:
-        pytest.skip(
-            f"no model endpoint at {EMBED_URL} (would assert semantic recall@3 > 0.25)"
-        )
-    return impl
+    except Exception:  # noqa: BLE001 - fall through to the local model
+        reachable = False
+    if reachable:
+        return impl
+    return FastEmbedEmbedder()
 
 
 class TestRealSemanticEmbedder:
@@ -79,7 +85,7 @@ class TestRealSemanticEmbedder:
         impl = _live_embedder()
         impl.encode("probe")
         assert impl.degraded is False
-        assert impl.name == f"ollama:{EMBED_MODEL}"
+        assert impl.name in (f"ollama:{EMBED_MODEL}", "fastembed:BAAI/bge-small-en-v1.5")
 
     def test_the_real_backend_returns_a_usable_vector(self):
         impl = _live_embedder()
