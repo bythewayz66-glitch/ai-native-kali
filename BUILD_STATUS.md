@@ -1,5 +1,12 @@
 # BUILD STATUS — AI-native Kali
 
+> ### Dec 18, 2026 — legacy_v7 deleted (Jesse's ruling)
+>
+> The `legacy_v7/` Phase 7 reference snapshot (187 files, 46,636 lines) was
+> deleted on Jesse's Dec 18, 2026 ruling: dead duplicates, every file already
+> present in the current tree, nothing outside it imported or referenced it.
+> The full suite (components + root tests) remains green, none skipped.
+
 > ### Phase 18 — ✅ credential-hygiene audit: nothing to scrub, and that is the finding
 >
 > **Tree:** `documents/ai-native-kali_v23` (copy of the `a00b4ba` head, per the

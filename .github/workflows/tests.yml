@@ -2,13 +2,10 @@ name: tests
 on:
   push:
   pull_request:
-# Full non-legacy suite: pytest.ini testpaths cover every component tests/
-# directory plus the root tests/ (packaging). legacy_v7/ is the Phase 7
-# reference snapshot (see HANDOFF.md: "kept for reference"); it is NOT run
-# here pending Jesse's ruling on whether it stays. It was verified locally
-# in partitions - see the commit message / PR notes for its counts. If Jesse
-# rules it in, add a second job running pytest inside legacy_v7/; if he
-# rules it out, delete the tree. Do not silently claim legacy coverage.
+# Full suite: pytest.ini testpaths cover every component tests/ directory
+# plus the root tests/ (packaging). The legacy_v7/ Phase 7 reference
+# snapshot was deleted Dec 18, 2026 on Jesse's ruling (dead duplicates;
+# every file existed in the current tree), so this is the whole suite.
 jobs:
   pytest:
     runs-on: ubuntu-latest

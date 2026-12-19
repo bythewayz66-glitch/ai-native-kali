@@ -447,8 +447,7 @@ ai-native-kali_v10/                <- repo root (this tree)
 │   ├── T2_TOOL_CALL_DATAFLOW.md, APPENDIX_CARD_SCHEMA.md, MEMORY_API.md
 │   └── architecture.md, data-model.md, BUILD_PIPELINE.md, REMAINING_WORK_OVERVIEW.md
 ├── scripts/                       <- dev.sh, stop.sh, status.sh, smoke_test.py, verify_build.py
-├── tests/                         <- cross-cutting + packaging tests
-└── legacy_v7/                     <- the Phase 7 tree, kept for reference
+└── tests/                         <- cross-cutting + packaging tests
 ```
 
 ---
